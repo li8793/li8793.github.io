@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="映集 · 热门作品，当前最值得加入片单的电影。">
+  <title>热门 · 映集</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="index.html"><span class="logo">映</span><span>映集</span></a>
+    <nav>
+      <a href="index.html">首页</a>
+      <a href="categories.html">分类</a>
+      <a class="active" href="popular.html">热门</a>
+      <a href="favorites.html">片单</a>
+    </nav>
+    <div class="header-actions">
+      <button class="search-btn" onclick="toggleSearch()">⌕ <span>搜索</span></button>
+      <a class="fav-link" href="favorites.html">♡ <span class="fav-count" data-count="0"></span></a>
+      <span data-auth-area><a class="login-btn" href="login.html">登录</a></span>
+    </div>
+  </header>
+
+  <div class="search-panel" id="searchPanel">
+    <input id="searchInput" placeholder="搜索电影、导演或演员…" autocomplete="off">
+    <div id="searchResults" style="display:none; margin-top:20px;"></div>
+  </div>
+
+  <main class="inner">
+    <section class="page-title">
+      <span class="eyebrow">TRENDING NOW</span>
+      <h1>热门作品</h1>
+      <p>当前最值得加入片单的作品。</p>
+    </section>
+
+    <div class="filter-row">
+      <button class="chip active" onclick="sortCards('popular', this)">热度</button>
+      <button class="chip" onclick="sortCards('year', this)">最新</button>
+      <button class="chip" onclick="sortCards('rating', this)">评分</button>
+    </div>
+
+    <div class="cards large" id="popularCards">
+      <!-- 由 JS 渲染 -->
+    </div>
+  </main>
+
+  <footer>
+    <span>© 2026 映集</span>
+    <span>合法内容聚合</span>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

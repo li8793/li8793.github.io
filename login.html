@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 映集</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="login-page">
+  <header class="header">
+    <a class="brand" href="index.html"><span class="logo">映</span><span>映集</span></a>
+    <a class="back" href="index.html">← 返回首页</a>
+  </header>
+
+  <main class="login-wrap">
+    <div class="login-box">
+      <span class="eyebrow">WELCOME</span>
+      <h1>登录映集</h1>
+      <p id="loginHint">登录后片单、评分与「看过」可云端同步。</p>
+
+      <div class="login-tabs">
+        <button type="button" class="tab active" data-tab="email" onclick="switchTab('email')">邮箱</button>
+        <button type="button" class="tab" data-tab="phone" onclick="switchTab('phone')">手机号</button>
+        <button type="button" class="tab" data-tab="wechat" onclick="switchTab('wechat')">微信</button>
+      </div>
+
+      <div class="tab-panel" id="panel-email">
+        <form id="emailForm" onsubmit="handleEmail(event)">
+          <label>邮箱
+            <input type="email" id="emailInput" placeholder="you@example.com" required autocomplete="email">
+          </label>
+          <label>密码
+            <input type="password" id="passwordInput" placeholder="至少 6 位" required minlength="6" autocomplete="current-password">
+          </label>
+          <div class="btn-row">
+            <button type="submit" class="primary full" id="emailSubmit">登录</button>
+          </div>
+          <button type="button" class="link-btn" id="toggleMode" onclick="toggleEmailMode()">没有账号？注册</button>
+        </form>
+      </div>
+
+      <div class="tab-panel" id="panel-phone" hidden>
+        <form id="phoneForm" onsubmit="handlePhone(event)">
+          <label>手机号
+            <input type="tel" id="phoneInput" placeholder="11 位手机号" pattern="1[3-9]\d{9}" maxlength="11">
+          </label>
+          <label class="otp-row" id="otpRow" hidden>验证码
+            <div class="otp-fields">
+              <input type="text" id="otpInput" placeholder="6 位验证码" maxlength="6" inputmode="numeric">
+              <button type="button" class="secondary" id="resendBtn" onclick="sendOtp()">重新发送</button>
+            </div>
+          </label>
+          <button type="submit" class="primary full" id="phoneSubmit">获取验证码</button>
+        </form>
+        <p class="hint-sm">需在 Supabase 配置短信服务后可用。详见 SETUP.md</p>
+      </div>
+
+      <div class="tab-panel" id="panel-wechat" hidden>
+        <button type="button" class="wechat-btn" onclick="handleWeChat()">
+          <span class="wx-icon">微</span>
+          微信一键登录
+        </button>
+        <p class="hint-sm">需微信开放平台网站应用 + Supabase OAuth。详见 SETUP.md</p>
+      </div>
+
+      <div class="divider"><span>说明</span></div>
+      <small class="legal" id="modeNote">
+        未配置 config.js 时为本地模式：数据仅保存在本浏览器。
+      </small>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    let emailMode = "login";
+    let phoneStep = "send";
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initAuth();
+      if (isLoggedIn()) {
+        showToast("已登录");
+        setTimeout(() => location.href = "index.html", 500);
+        return;
+      }
+      if (isCloudEnabled()) {
+        document.getElementById("modeNote").textContent =
+          "已连接云端。注册/登录后数据将同步到账号。";
+        document.getElementById("loginHint").textContent =
+          "登录后片单、评分与「看过」自动云同步。";
+      } else {
+        document.getElementById("loginHint").textContent =
+          "当前为本地模式。填写 config.js 并按 SETUP.md 配置后即可云同步。";
+      }
+      if (typeof CONFIG !== "undefined") {
+        if (!CONFIG.ENABLE_PHONE_LOGIN) document.querySelector('[data-tab="phone"]')?.remove();
+        if (!CONFIG.ENABLE_WECHAT_LOGIN) document.querySelector('[data-tab="wechat"]')?.remove();
+        if (!CONFIG.ENABLE_EMAIL_LOGIN) document.querySelector('[data-tab="email"]')?.remove();
+      }
+    });
+
+    function switchTab(name) {
+      document.querySelectorAll(".login-tabs .tab").forEach(t => {
+        t.classList.toggle("active", t.dataset.tab === name);
+      });
+      document.querySelectorAll(".tab-panel").forEach(p => {
+        p.hidden = p.id !== "panel-" + name;
+      });
+    }
+
+    function toggleEmailMode() {
+      emailMode = emailMode === "login" ? "signup" : "login";
+      document.getElementById("emailSubmit").textContent = emailMode === "login" ? "登录" : "注册";
+      document.getElementById("toggleMode").textContent =
+        emailMode === "login" ? "没有账号？注册" : "已有账号？登录";
+    }
+
+    async function handleEmail(e) {
+      e.preventDefault();
+      const email = document.getElementById("emailInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      const btn = document.getElementById("emailSubmit");
+      btn.disabled = true;
+      try {
+        if (!isCloudEnabled()) {
+          showToast("请先配置 config.js（见 SETUP.md）");
+          return;
+        }
+        if (emailMode === "signup") {
+          await signUpEmail(email, password);
+          showToast("注册成功");
+          await mergeLocalToCloud();
+        } else {
+          await signInEmail(email, password);
+          showToast("登录成功");
+          await mergeLocalToCloud();
+        }
+        setTimeout(() => location.href = "index.html", 600);
+      } catch (err) {
+        showToast(err.message || "操作失败");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function sendOtp() {
+      const phone = document.getElementById("phoneInput").value.trim();
+      if (!/^1[3-9]\d{9}$/.test(phone)) {
+        showToast("请输入正确的手机号");
+        return;
+      }
+      try {
+        if (!isCloudEnabled()) {
+          showToast("请先配置 config.js");
+          return;
+        }
+        await signInPhone(phone);
+        phoneStep = "verify";
+        document.getElementById("otpRow").hidden = false;
+        document.getElementById("phoneSubmit").textContent = "验证并登录";
+        showToast("验证码已发送");
+      } catch (err) {
+        showToast(err.message || "发送失败，请检查短信配置");
+      }
+    }
+
+    async function handlePhone(e) {
+      e.preventDefault();
+      if (phoneStep === "send") {
+        await sendOtp();
+        return;
+      }
+      const phone = document.getElementById("phoneInput").value.trim();
+      const token = document.getElementById("otpInput").value.trim();
+      try {
+        await verifyPhoneOtp(phone, token);
+        showToast("登录成功");
+        await mergeLocalToCloud();
+        setTimeout(() => location.href = "index.html", 600);
+      } catch (err) {
+        showToast(err.message || "验证码错误");
+      }
+    }
+
+    function handleWeChat() {
+      if (!isCloudEnabled()) {
+        showToast("请先配置 config.js");
+        return;
+      }
+      signInWeChat();
+    }
+  </script>
+</body>
+</html>

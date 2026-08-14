@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="映集 · 按类型探索电影。">
+  <title>分类 · 映集</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="index.html"><span class="logo">映</span><span>映集</span></a>
+    <nav>
+      <a href="index.html">首页</a>
+      <a class="active" href="categories.html">分类</a>
+      <a href="popular.html">热门</a>
+      <a href="favorites.html">片单</a>
+    </nav>
+    <div class="header-actions">
+      <button class="search-btn" onclick="toggleSearch()">⌕ <span>搜索</span></button>
+      <a class="fav-link" href="favorites.html">♡ <span class="fav-count" data-count="0"></span></a>
+      <span data-auth-area><a class="login-btn" href="login.html">登录</a></span>
+    </div>
+  </header>
+
+  <div class="search-panel" id="searchPanel">
+    <input id="searchInput" placeholder="搜索电影、导演或演员…" autocomplete="off">
+    <div id="searchResults" style="display:none; margin-top:20px;"></div>
+  </div>
+
+  <main class="inner">
+    <!-- 分类列表 -->
+    <div id="categoriesListWrap">
+      <section class="page-title">
+        <span class="eyebrow">EXPLORE</span>
+        <h1>按分类探索</h1>
+        <p>从熟悉的类型开始，也许会遇到意料之外的作品。</p>
+      </section>
+      <section class="genre-grid" id="categoriesList">
+        <!-- 由 JS 渲染 -->
+      </section>
+    </div>
+
+    <!-- 某类型下的电影 -->
+    <div id="genreMoviesWrap" style="display:none;">
+      <section class="page-title">
+        <span class="eyebrow">GENRE</span>
+        <h1 id="genreTitle">类型</h1>
+        <p id="genreDesc"></p>
+        <p style="margin-top:12px;"><a href="categories.html" style="color:#666; font-size:14px;">← 返回全部分类</a></p>
+      </section>
+      <div class="cards large" id="genreMovies">
+        <!-- 由 JS 渲染 -->
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>© 2026 映集</span>
+    <span>合法内容聚合</span>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
