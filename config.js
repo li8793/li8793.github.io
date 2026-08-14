@@ -7,8 +7,8 @@
 
 const CONFIG = {
   // 把下面两项改成你自己的（不填则自动降级为本地模式）
-  SUPABASE_URL: "https://npjykxnyjfxhbopmcwqy.supabase.co"
-  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5wanlreG55amZ4aGJvcG1jd3F5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3MTQyMDcsImV4cCI6MjEwMjI5MDIwN30.QVW1B9FDx9YDMyW19pSIvLtBTaCVMQi9lovzC4-ZzYc"
+  SUPABASE_URL: "https://npjykxnyjfxhbopmcwqy.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5wanlreG55amZ4aGJvcG1jd3F5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3MTQyMDcsImV4cCI6MjEwMjI5MDIwN30.QVW1B9FDx9YDMyW19pSIvLtBTaCVMQi9lovzC4-ZzYc",
 
   // 功能开关
   ENABLE_PHONE_LOGIN: true,   // 手机号登录（需在 Supabase 配置短信服务商）
