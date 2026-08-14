@@ -1,7 +1,7 @@
 // 映集 · 认证与用户数据层
 // 依赖：config.js、Supabase JS（CDN）
 
-let supabase = null;
+let sbClient = null;
 let currentUser = null;
 
 // 本地缓存 key
@@ -14,11 +14,11 @@ const LS = {
 // ---------- 初始化 ----------
 async function initAuth() {
   if (isCloudEnabled() && window.supabase) {
-    supabase = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
-    const { data: { session } } = await supabase.auth.getSession();
+    sbClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    const { data: { session } } = await sbClient.auth.getSession();
     currentUser = session?.user || null;
 
-    supabase.auth.onAuthStateChange((_event, session) => {
+    sbClient.auth.onAuthStateChange((_event, session) => {
       currentUser = session?.user || null;
       updateAuthUI();
       if (currentUser) {
@@ -72,36 +72,36 @@ function updateAuthUI() {
 
 // ---------- 登录 / 注册 / 退出 ----------
 async function signUpEmail(email, password) {
-  if (!supabase) throw new Error("未配置云端，请先填写 config.js");
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (!sbClient) throw new Error("未配置云端，请先填写 config.js");
+  const { data, error } = await sbClient.auth.signUp({ email, password });
   if (error) throw error;
   return data;
 }
 
 async function signInEmail(email, password) {
-  if (!supabase) throw new Error("未配置云端，请先填写 config.js");
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (!sbClient) throw new Error("未配置云端，请先填写 config.js");
+  const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
   if (error) throw error;
   return data;
 }
 
 async function signInPhone(phone) {
-  if (!supabase) throw new Error("未配置云端");
+  if (!sbClient) throw new Error("未配置云端");
   // 中国手机号补全 +86
   let p = phone.trim().replace(/\s/g, "");
   if (/^1\d{10}$/.test(p)) p = "+86" + p;
   if (!p.startsWith("+")) p = "+" + p;
-  const { data, error } = await supabase.auth.signInWithOtp({ phone: p });
+  const { data, error } = await sbClient.auth.signInWithOtp({ phone: p });
   if (error) throw error;
   return data;
 }
 
 async function verifyPhoneOtp(phone, token) {
-  if (!supabase) throw new Error("未配置云端");
+  if (!sbClient) throw new Error("未配置云端");
   let p = phone.trim().replace(/\s/g, "");
   if (/^1\d{10}$/.test(p)) p = "+86" + p;
   if (!p.startsWith("+")) p = "+" + p;
-  const { data, error } = await supabase.auth.verifyOtp({ phone: p, token, type: "sms" });
+  const { data, error } = await sbClient.auth.verifyOtp({ phone: p, token, type: "sms" });
   if (error) throw error;
   return data;
 }
@@ -112,7 +112,7 @@ async function signInWeChat() {
 }
 
 async function doLogout() {
-  if (supabase) await supabase.auth.signOut();
+  if (sbClient) await sbClient.auth.signOut();
   currentUser = null;
   updateAuthUI();
   showToast("已退出登录");
@@ -154,16 +154,16 @@ function loadCacheFromLocal() {
 
 // ---------- 云端同步 ----------
 async function pullUserData() {
-  if (!supabase || !currentUser) {
+  if (!sbClient || !currentUser) {
     loadCacheFromLocal();
     return;
   }
   try {
     const uid = currentUser.id;
     const [favRes, rateRes, watchRes] = await Promise.all([
-      supabase.from("favorites").select("movie_id").eq("user_id", uid),
-      supabase.from("ratings").select("movie_id, score").eq("user_id", uid),
-      supabase.from("watched").select("movie_id").eq("user_id", uid),
+      sbClient.from("favorites").select("movie_id").eq("user_id", uid),
+      sbClient.from("ratings").select("movie_id, score").eq("user_id", uid),
+      sbClient.from("watched").select("movie_id").eq("user_id", uid),
     ]);
 
     if (!favRes.error) {
@@ -188,7 +188,7 @@ async function pullUserData() {
 
 // 首次登录：把本地数据推到云端（简单合并）
 async function mergeLocalToCloud() {
-  if (!supabase || !currentUser) return;
+  if (!sbClient || !currentUser) return;
   const uid = currentUser.id;
   const localFav = localGetFavorites();
   const localRate = localGetRatings();
@@ -196,7 +196,7 @@ async function mergeLocalToCloud() {
 
   try {
     if (localFav.length) {
-      await supabase.from("favorites").upsert(
+      await sbClient.from("favorites").upsert(
         localFav.map(movie_id => ({ user_id: uid, movie_id })),
         { onConflict: "user_id,movie_id" }
       );
@@ -205,10 +205,10 @@ async function mergeLocalToCloud() {
       user_id: uid, movie_id, score
     }));
     if (rateRows.length) {
-      await supabase.from("ratings").upsert(rateRows, { onConflict: "user_id,movie_id" });
+      await sbClient.from("ratings").upsert(rateRows, { onConflict: "user_id,movie_id" });
     }
     if (localWatch.length) {
-      await supabase.from("watched").upsert(
+      await sbClient.from("watched").upsert(
         localWatch.map(movie_id => ({ user_id: uid, movie_id })),
         { onConflict: "user_id,movie_id" }
       );
@@ -247,12 +247,12 @@ async function toggleFavorite(id, e) {
   updateFavBadge();
   syncFavButtons(id, adding);
 
-  if (supabase && currentUser) {
+  if (sbClient && currentUser) {
     try {
       if (adding) {
-        await supabase.from("favorites").upsert({ user_id: currentUser.id, movie_id: id });
+        await sbClient.from("favorites").upsert({ user_id: currentUser.id, movie_id: id });
       } else {
-        await supabase.from("favorites").delete().eq("user_id", currentUser.id).eq("movie_id", id);
+        await sbClient.from("favorites").delete().eq("user_id", currentUser.id).eq("movie_id", id);
       }
     } catch (err) {
       console.warn(err);
@@ -301,9 +301,9 @@ async function setRating(movieId, score) {
   all[movieId] = score;
   localSetRatings(all);
 
-  if (supabase && currentUser) {
+  if (sbClient && currentUser) {
     try {
-      await supabase.from("ratings").upsert(
+      await sbClient.from("ratings").upsert(
         { user_id: currentUser.id, movie_id: movieId, score, updated_at: new Date().toISOString() },
         { onConflict: "user_id,movie_id" }
       );
@@ -360,12 +360,12 @@ async function toggleWatched(movieId) {
   cache.watched = list;
   localSetWatched(list);
 
-  if (supabase && currentUser) {
+  if (sbClient && currentUser) {
     try {
       if (adding) {
-        await supabase.from("watched").upsert({ user_id: currentUser.id, movie_id: movieId });
+        await sbClient.from("watched").upsert({ user_id: currentUser.id, movie_id: movieId });
       } else {
-        await supabase.from("watched").delete().eq("user_id", currentUser.id).eq("movie_id", movieId);
+        await sbClient.from("watched").delete().eq("user_id", currentUser.id).eq("movie_id", movieId);
       }
     } catch (e) {
       console.warn(e);
